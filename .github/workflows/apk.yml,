@@ -1,0 +1,26 @@
+name: APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o ./*.zip -d src
+      - name: Pisahkan dari aplikasi lama
+        working-directory: src/android
+        run: |
+          sed -i 's/applicationId = "id.strada.pedalboard"/applicationId = "id.strada.pedalboard.uji"/' app/build.gradle.kts
+          grep -rl 'id.strada.pedalboard.rekaman' app/src/main | xargs sed -i 's/id\.strada\.pedalboard\.rekaman/id.strada.pedalboard.uji.rekaman/g'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - run: gradle assembleDebug
+        working-directory: src/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: strada-apk
+          path: src/android/app/build/outputs/apk/debug/*.apk
